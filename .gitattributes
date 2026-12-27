@@ -1,0 +1,6 @@
+# CANpro reads these as plain bytes: keep CRLF exactly as shipped.
+bin/cantype.ini -text
+bin/ControlCAN.ini -text
+*.dll -text
+*.exe -text
+*.zip -text
