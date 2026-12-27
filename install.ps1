@@ -61,7 +61,7 @@ if ($Uninstall) {
         Move-Item $cantypeBackup $cantype -Force
         Write-Host "cantype.ini restored"
     }
-    foreach ($f in @("ControlCAN.ini", "shim_probe.exe")) {
+    foreach ($f in @("ControlCAN.ini", "address.txt", "shim_probe.exe")) {
         $p = Join-Path $CanProDir $f
         if (Test-Path $p) { Remove-Item $p -Force }
     }
@@ -85,21 +85,35 @@ if (-not (Test-Path $vendor)) {
 }
 
 Copy-WithRetry $shim $target
-Copy-WithRetry (Join-Path $bin "ControlCAN.ini") (Join-Path $CanProDir "ControlCAN.ini")
+# Both settings files are edited by hand on site: never overwrite them.
+foreach ($f in @("ControlCAN.ini", "address.txt")) {
+    $dest = Join-Path $CanProDir $f
+    if (-not (Test-Path $dest)) {
+        Copy-WithRetry (Join-Path $bin $f) $dest
+        Write-Host "$f created"
+    } else {
+        Write-Host "$f kept as is"
+    }
+}
 Copy-WithRetry (Join-Path $bin "shim_probe.exe") (Join-Path $CanProDir "shim_probe.exe")
 if (-not (Test-Path $cantypeBackup)) {
     Copy-Item $cantype $cantypeBackup -Force
 }
 Copy-WithRetry (Join-Path $bin "cantype.ini") $cantype
 
-$address = (Select-String -Path (Join-Path $CanProDir "ControlCAN.ini") -Pattern '^address=').Line
+$ini = Join-Path $CanProDir "ControlCAN.ini"
+$address = (Select-String -Path $ini -Pattern '^address=').Line
+$addressFile = Join-Path $CanProDir "address.txt"
+$override = (Get-Content $addressFile | Where-Object { $_ -match '^\s*[^;#]' } | Select-Object -First 1)
 Write-Host ""
 Write-Host "installed into $CanProDir"
 Write-Host "  ControlCAN.dll           shim (vendor driver in ControlCAN.hardware.dll)"
 Write-Host "  ControlCAN.ini           $address"
+Write-Host "  address.txt              $(if ($override) { "overrides it: $override" } else { "empty, so the ini value is used" })"
 Write-Host "  cantype.ini              Virtual bus (socketcand) / CANAnalyst-II (USB)"
 Write-Host ""
 Write-Host "Start CANpro > Start System > Open Device, Index 0, 250kbps."
+Write-Host "Change the address in address.txt, then Stop System / Start System again."
 Write-Host "Undo: install.ps1 -Uninstall"
 
 if ($Verify) {

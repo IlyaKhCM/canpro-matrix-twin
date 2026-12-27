@@ -1,0 +1,16 @@
+; Where the virtual bus lives. Read on every "Open Device": no need to
+; restart CANpro - press Stop System, edit the line, press Start System.
+;
+; A bare line is the address, host:port.
+; Keyed lines also work: address=, transport=, interface=, mode=.
+;
+; Examples:
+;   192.168.1.50:29536           socketcand on another machine
+;   transport=slcan
+;   address=127.0.0.1:29537      the twin directly, without the bridge
+;
+; This file is empty (everything is commented out), so ControlCAN.ini wins.
+; The lines below are the current defaults.
+;
+; 127.0.0.1:29536
+; interface=can0

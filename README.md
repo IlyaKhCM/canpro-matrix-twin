@@ -20,6 +20,7 @@ CANpro они называются по-человечески: `Virtual bus (so
 | `vendor/ControlCAN.hardware.dll` | штатный драйвер ZLG из этого дистрибутива (SHA-256 `6F497F47…`), его не трогаем |
 | `bin/ControlCAN.dll` | наш шим вместо штатного `ControlCAN.dll` (x86, статический runtime) |
 | `bin/ControlCAN.ini` | настройки шима: транспорт, адрес socketcand, журнал |
+| `bin/address.txt` | файл на одну строку: адрес виртуальной шины, перекрывает ini |
 | `bin/cantype.ini` | список устройств CANpro с понятными названиями |
 | `bin/shim_probe.exe` | проверка шима без CANpro (PASS/FAIL по шагам) |
 | `install.ps1` | установка и откат: раскладывает файлы, делает бэкапы |
@@ -55,7 +56,9 @@ CANpro они называются по-человечески: `Virtual bus (so
 2. штатный `ControlCAN.dll` переименовывает в `ControlCAN.hardware.dll`
    (один раз, если файла ещё нет) — это и есть «настоящий» драйвер,
    который шим потом вызывает;
-3. кладёт рядом `ControlCAN.dll` (шим), `ControlCAN.ini`, `shim_probe.exe`;
+3. кладёт рядом `ControlCAN.dll` (шим), `ControlCAN.ini`, `address.txt`,
+   `shim_probe.exe`; `ControlCAN.ini` и `address.txt` не перезаписывает,
+   если они уже есть — адрес и настройки переживают переустановку;
 4. сохраняет исходный `cantype.ini` как `cantype.ini.orig` и подменяет его
    списком с двумя понятными названиями.
 
@@ -92,6 +95,35 @@ log=
 Переменные окружения (`MATRIX_TWIN_MODE`, `MATRIX_TWIN_TRANSPORT`,
 `MATRIX_TWIN_SLCAN`, `MATRIX_TWIN_IFACE`, `MATRIX_TWIN_LOG`) перекрывают
 файл — удобно для ярлыков и скриптов.
+
+### address.txt вместо правки ini
+
+Рядом с DLL лежит `address.txt` — файл на одну строку, специально для
+смены адреса на месте:
+
+```
+; стенд в лаборатории
+192.168.1.50:29536
+```
+
+Пустой файл (или всё закомментировано) ничего не меняет. Можно и с ключами
+`transport=`, `address=`, `interface=`, `mode=`. Приоритет: умолчания →
+`ControlCAN.ini` → `address.txt` → переменные окружения.
+
+Оба файла перечитываются при каждом `Open Device`, поэтому CANpro
+перезапускать не нужно:
+
+1. `Stop System`;
+2. поправить строку в `address.txt`;
+3. `Start System` → `Open Device` → OK.
+
+В журнале появится новая строка `config: mode=auto link=...` — по ней видно,
+что адрес подхватился. Проверено на живом CANpro: переключение с
+`socketcand 29536` на `slcan 29537` прошло без перезапуска, оба канала
+открылись на двойнике напрямую.
+
+`install.ps1` не перезаписывает `ControlCAN.ini` и `address.txt`, если они
+уже есть, — адрес переживает переустановку.
 
 ## Использование
 
